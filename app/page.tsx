@@ -24,13 +24,23 @@ export default function Home() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(tok ? "/api/briefing" : "/api/briefing?demo=1", {
+      // Try real data first — uses the browser token if set, otherwise the
+      // server's OURA_TOKEN env. Only fall back to demo when no token exists.
+      const res = await fetch("/api/briefing", {
         headers: tok ? { "x-oura-token": tok } : {},
         cache: "no-store",
       });
+      if (res.ok) {
+        setData((await res.json()) as BriefingResponse);
+        return;
+      }
+      if (res.status === 401) {
+        const demo = await fetch("/api/briefing?demo=1", { cache: "no-store" });
+        setData((await demo.json()) as BriefingResponse);
+        return;
+      }
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`);
-      setData(json as BriefingResponse);
+      throw new Error(json.error || `Request failed (${res.status})`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
       setData(null);
@@ -118,9 +128,14 @@ function Header({
     <header className="flex flex-wrap items-start justify-between gap-4">
       <Wordmark />
       <div className="flex items-center gap-2">
-        {demo && (
+        {demo ? (
           <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-stone">
             Demo data
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-skin/90">
+            <span className="h-1.5 w-1.5 rounded-full" style={{ background: "var(--color-optimal)" }} />
+            Live · Ōura
           </span>
         )}
         <button
