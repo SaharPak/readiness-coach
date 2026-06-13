@@ -160,10 +160,10 @@ function baseProfile(mode: DayMode): ModeProfile {
           rec("social", "Keep the day light; protect quiet time and get to bed early."),
         ],
         avoidToday: [
-          rec("decisions", "Avoid big or irreversible decisions — judgment is impaired on low recovery."),
-          rec("creative", "Postpone demanding creative or strategic deep work."),
-          rec("cognitive", "Don't schedule long, intense focus marathons."),
-          rec("physical", "Skip hard training; it adds stress your body can't absorb today."),
+          rec("decisions", "Consider holding off on big or irreversible decisions — judgment tends to dip when recovery is low."),
+          rec("creative", "You may want to postpone demanding creative or strategic deep work."),
+          rec("cognitive", "Maybe skip long, intense focus marathons today."),
+          rec("physical", "Consider going easy on hard training so your body can recover."),
         ],
       };
   }
@@ -178,7 +178,7 @@ function applyModifiers(profile: ModeProfile, today: DailySignals, debt: SleepDe
     avoidToday.unshift(
       rec(
         "decisions",
-        `You're carrying ~${debt.totalDeficitHours}h of sleep debt over ${debt.nights} nights — avoid high-stakes decisions and creative deep work until you've caught up.`
+        `Based on your recent sleep, you're carrying ~${debt.totalDeficitHours}h of sleep debt over ${debt.nights} nights — you may want to keep high-stakes decisions and creative deep work lighter until you've caught up.`
       )
     );
     doToday.push(rec("admin", "Prioritize an earlier bedtime tonight to start clearing the sleep debt."));

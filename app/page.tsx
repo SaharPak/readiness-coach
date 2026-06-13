@@ -50,7 +50,12 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    // One-time mount hydration: seed the token from localStorage (an external
+    // store that isn't available during SSR) and kick off the initial load.
+    // This is the intended use of setState-on-mount; the cascading-render
+    // lint rule does not apply to a single initialization read.
     const saved = typeof window !== "undefined" ? localStorage.getItem(TOKEN_KEY) ?? "" : "";
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setToken(saved);
     load(saved);
   }, [load]);
@@ -89,8 +94,16 @@ export default function Home() {
         onSave={handleSave}
       />
 
-      <footer className="mt-16 border-t border-white/[0.06] pt-6 text-center text-xs text-stone">
-        Rule-based guidance, not medical advice. Listen to your body.
+      <footer className="mt-16 border-t border-white/[0.06] pt-6 text-center text-xs leading-relaxed text-stone">
+        <p className="mx-auto max-w-xl">
+          This is a personal wellbeing and productivity tool. It is not medical
+          advice, diagnosis, or treatment. Always consult a healthcare
+          professional for health concerns.
+        </p>
+        <p className="mt-2 text-stone/70">
+          Rule-based guidance. Your Oura token stays in your browser and is sent
+          only to Oura. Listen to your body.
+        </p>
       </footer>
     </main>
   );
@@ -314,6 +327,8 @@ function Dashboard({ data }: { data: BriefingResponse }) {
 
   return (
     <div className="mt-8 space-y-4">
+      {data.demo && <DemoNotice />}
+
       <p className="text-sm text-stone">
         {dateLabel} · <span className="text-skin/80">{timeLabel}</span>
       </p>
@@ -466,6 +481,22 @@ function GuidanceCard({
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+function DemoNotice() {
+  return (
+    <div
+      className="flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm leading-relaxed"
+      style={{ borderColor: "rgba(143,188,234,0.22)", background: "rgba(143,188,234,0.06)" }}
+    >
+      <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: "var(--color-good)" }} />
+      <p className="text-skin/80">
+        <span className="text-skin">You&apos;re viewing sample data.</span> These numbers are
+        synthetic, not from a real Oura ring. Connect your Oura token to see your
+        own readiness.
+      </p>
     </div>
   );
 }
