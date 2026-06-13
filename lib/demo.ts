@@ -21,6 +21,7 @@ export function demoHistory(days = 14): DailySignals[] {
 
   for (let i = days - 1; i >= 0; i--) {
     const d = new Date();
+    d.setHours(0, 0, 0, 0); // normalize so the demo is stable across refreshes
     d.setDate(d.getDate() - i);
     const day = d.toISOString().slice(0, 10);
     const r = seeded(d.getTime() / 86400000);

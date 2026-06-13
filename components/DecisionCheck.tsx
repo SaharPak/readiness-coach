@@ -6,9 +6,9 @@ import { checkActivity } from "@/lib/rules";
 import { CATEGORY_META } from "@/lib/ui";
 
 const VERDICT_META = {
-  go: { label: "Go for it", cls: "bg-emerald-500/15 text-emerald-300 ring-emerald-500/30", dot: "bg-emerald-400" },
-  caution: { label: "Proceed with care", cls: "bg-amber-500/15 text-amber-300 ring-amber-500/30", dot: "bg-amber-400" },
-  wait: { label: "Better to wait", cls: "bg-rose-500/15 text-rose-300 ring-rose-500/30", dot: "bg-rose-400" },
+  go: { label: "Go for it", color: "var(--color-optimal)", bg: "rgba(111,211,182,0.14)" },
+  caution: { label: "Proceed with care", color: "var(--color-fair)", bg: "rgba(233,196,106,0.14)" },
+  wait: { label: "Better to wait", color: "var(--color-attention)", bg: "rgba(224,144,107,0.14)" },
 } as const;
 
 const ORDER: ActivityCategory[] = ["decisions", "creative", "cognitive", "physical", "social", "admin"];
@@ -18,9 +18,11 @@ export default function DecisionCheck({ briefing }: { briefing: DailyBriefing })
   const result = selected ? checkActivity(selected, briefing) : null;
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-      <h3 className="text-sm font-semibold text-slate-200">Should I do this today?</h3>
-      <p className="mt-1 text-xs text-slate-400">Tap what you&apos;re considering and get a read on it.</p>
+    <section className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-6">
+      <h3 className="text-[10px] font-medium uppercase tracking-[0.18em] text-stone">
+        Should I do this today?
+      </h3>
+      <p className="mt-1.5 text-sm text-stone">Tap what you&apos;re considering for a read on it.</p>
 
       <div className="mt-4 flex flex-wrap gap-2">
         {ORDER.map((cat) => {
@@ -29,13 +31,13 @@ export default function DecisionCheck({ briefing }: { briefing: DailyBriefing })
             <button
               key={cat}
               onClick={() => setSelected(active ? null : cat)}
-              className={`rounded-full px-3 py-1.5 text-sm ring-1 transition ${
+              className={`rounded-full border px-3.5 py-1.5 text-sm transition ${
                 active
-                  ? "bg-white/10 text-white ring-white/25"
-                  : "bg-white/[0.02] text-slate-300 ring-white/10 hover:bg-white/5"
+                  ? "border-white/25 bg-white/[0.08] text-skin"
+                  : "border-white/10 text-stone hover:bg-white/[0.04]"
               }`}
             >
-              <span className="mr-1">{CATEGORY_META[cat].icon}</span>
+              <span className="mr-1.5">{CATEGORY_META[cat].icon}</span>
               {CATEGORY_META[cat].label}
             </button>
           );
@@ -43,14 +45,18 @@ export default function DecisionCheck({ briefing }: { briefing: DailyBriefing })
       </div>
 
       {result && selected && (
-        <div className="mt-4 flex items-start gap-3 rounded-xl border border-white/10 bg-slate-950/40 p-4">
+        <div className="mt-5 flex items-start gap-3 rounded-2xl border border-white/[0.08] bg-black/20 p-4">
           <span
-            className={`mt-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${VERDICT_META[result.verdict].cls}`}
+            className="mt-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium"
+            style={{ background: VERDICT_META[result.verdict].bg, color: VERDICT_META[result.verdict].color }}
           >
-            <span className={`h-1.5 w-1.5 rounded-full ${VERDICT_META[result.verdict].dot}`} />
+            <span
+              className="h-1.5 w-1.5 rounded-full"
+              style={{ background: VERDICT_META[result.verdict].color }}
+            />
             {VERDICT_META[result.verdict].label}
           </span>
-          <p className="text-sm text-slate-300">{result.reason}</p>
+          <p className="text-sm leading-relaxed text-skin/90">{result.reason}</p>
         </div>
       )}
     </section>

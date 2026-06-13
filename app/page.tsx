@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { BriefingResponse } from "@/lib/types";
-import { MODE_META, CATEGORY_META, scoreColor } from "@/lib/ui";
+import { MODE_META, CATEGORY_META, scoreColor, scoreBand, BAND_META, hasCrown } from "@/lib/ui";
 import CapacityRing from "@/components/CapacityRing";
 import Sparkline from "@/components/Sparkline";
 import ConnectDialog from "@/components/ConnectDialog";
 import DecisionCheck from "@/components/DecisionCheck";
+import Crown from "@/components/Crown";
 
 const TOKEN_KEY = "oura_token";
 
@@ -56,7 +57,7 @@ export default function Home() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
       <Header
         connected={!!token}
         demo={data?.demo ?? false}
@@ -76,10 +77,25 @@ export default function Home() {
         onSave={handleSave}
       />
 
-      <footer className="mt-12 text-center text-xs text-slate-600">
+      <footer className="mt-16 border-t border-white/[0.06] pt-6 text-center text-xs text-stone">
         Rule-based guidance, not medical advice. Listen to your body.
       </footer>
     </main>
+  );
+}
+
+function Wordmark() {
+  return (
+    <div className="flex flex-col">
+      {/* macron — Oura's signature graphical device */}
+      <span className="mb-1 h-px w-7 bg-skin/70" />
+      <span className="text-[15px] font-medium uppercase tracking-[0.32em] text-skin">
+        Readiness
+      </span>
+      <span className="mt-1 text-[11px] tracking-[0.04em] text-stone">
+        powered by Ōura
+      </span>
+    </div>
   );
 }
 
@@ -97,42 +113,31 @@ function Header({
   onRefresh: () => void;
 }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">
-          Readiness Coach
-        </h1>
-        <p className="text-sm text-slate-400">
-          {new Date().toLocaleDateString(undefined, {
-            weekday: "long",
-            month: "long",
-            day: "numeric",
-          })}
-        </p>
-      </div>
+    <header className="flex flex-wrap items-start justify-between gap-4">
+      <Wordmark />
       <div className="flex items-center gap-2">
         {demo && (
-          <span className="rounded-full bg-purple-500/15 px-2.5 py-1 text-xs text-purple-300 ring-1 ring-purple-500/30">
+          <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-stone">
             Demo data
           </span>
         )}
         <button
           onClick={onRefresh}
-          className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-sm text-slate-300 hover:bg-white/10"
+          className="rounded-full border border-white/12 px-4 py-1.5 text-sm text-skin/90 transition hover:bg-white/[0.06]"
         >
           Refresh
         </button>
         {connected ? (
           <button
             onClick={onDisconnect}
-            className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-sm text-slate-300 hover:bg-white/10"
+            className="rounded-full border border-white/12 px-4 py-1.5 text-sm text-skin/90 transition hover:bg-white/[0.06]"
           >
             Disconnect
           </button>
         ) : (
           <button
             onClick={onConnect}
-            className="rounded-lg bg-sky-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-400"
+            className="rounded-full bg-skin px-4 py-1.5 text-sm font-medium text-[#15161a] transition hover:bg-white"
           >
             Connect Oura
           </button>
@@ -147,78 +152,107 @@ function Dashboard({ data }: { data: BriefingResponse }) {
   const mode = MODE_META[briefing.mode];
   const debt = briefing.sleepDebt;
 
+  const today = new Date().toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+
+  // Split "Recovery Day — protect your energy" into lead + italic emotional turn.
+  const [lead, ...rest] = briefing.headline.split(" — ");
+  const turn = rest.join(" — ");
+
   return (
-    <div className="mt-6 space-y-5">
+    <div className="mt-8 space-y-4">
+      <p className="text-sm text-stone">{today}</p>
+
       {/* Hero */}
       <section
-        className={`relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br ${mode.glow} to-transparent p-6 sm:p-8`}
+        className="relative overflow-hidden rounded-[28px] border border-white/[0.08] p-7 sm:p-9"
+        style={{
+          background: `radial-gradient(120% 120% at 90% 0%, ${mode.glow}, transparent 55%), rgba(255,255,255,0.02)`,
+        }}
       >
-        <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col items-start gap-7 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-xl">
-            <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium ${mode.chip}`}>
-              <span>{mode.emoji}</span>
-              {mode.label}
+            <span
+              className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium uppercase tracking-[0.14em]"
+              style={{ background: mode.chipBg, color: mode.color }}
+            >
+              {mode.label} Day
             </span>
-            <h2 className={`mt-3 text-2xl font-semibold ${mode.accent}`}>{briefing.headline}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-300">{briefing.summary}</p>
-            <div className="mt-4 rounded-xl border border-white/10 bg-black/20 p-3">
-              <p className="text-xs uppercase tracking-wide text-slate-400">Your one thing today</p>
-              <p className="mt-1 text-sm font-medium text-slate-100">{briefing.oneThing}</p>
+
+            <h1 className="font-display mt-4 text-[34px] leading-[1.1] text-skin sm:text-[42px]">
+              {lead}
+              {turn && (
+                <>
+                  {" — "}
+                  <span className="italic" style={{ color: mode.color }}>
+                    {turn}
+                  </span>
+                </>
+              )}
+            </h1>
+
+            <p className="mt-4 text-[15px] leading-relaxed text-stone">{briefing.summary}</p>
+
+            <div className="mt-6 rounded-2xl border border-white/[0.08] bg-black/20 p-4">
+              <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-stone">
+                Your one thing today
+              </p>
+              <p className="mt-1.5 text-[15px] leading-relaxed text-skin">{briefing.oneThing}</p>
             </div>
           </div>
-          <CapacityRing score={briefing.capacityScore} color={mode.ring} />
+
+          <div className="shrink-0">
+            <CapacityRing
+              score={briefing.capacityScore}
+              color={mode.color}
+              crown={hasCrown(briefing.capacityScore)}
+            />
+          </div>
         </div>
       </section>
 
       {/* Signals */}
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <Stat label="Sleep" value={fmt(briefing.signals.sleepScore)} color={scoreColor(briefing.signals.sleepScore)} />
-        <Stat
-          label="Readiness"
-          value={fmt(briefing.signals.readinessScore)}
-          color={scoreColor(briefing.signals.readinessScore)}
-        />
-        <Stat label="Stress" value={cap(briefing.signals.stressSummary)} color="text-slate-200" />
-        <Stat label="Resilience" value={cap(briefing.signals.resilienceLevel)} color="text-slate-200" />
-        <Stat
+        <ScoreStat label="Sleep" score={briefing.signals.sleepScore} />
+        <ScoreStat label="Readiness" score={briefing.signals.readinessScore} />
+        <TextStat label="Stress" value={cap(briefing.signals.stressSummary)} />
+        <TextStat label="Resilience" value={cap(briefing.signals.resilienceLevel)} />
+        <TextStat
           label="Sleep debt"
           value={debt.nights ? `${debt.totalDeficitHours}h` : "—"}
-          sub={debt.averageHours ? `avg ${debt.averageHours}h/night` : undefined}
+          sub={debt.averageHours ? `avg ${debt.averageHours}h / night` : undefined}
           color={
             debt.level === "high"
-              ? "text-rose-300"
+              ? "var(--color-attention)"
               : debt.level === "moderate"
-                ? "text-amber-300"
-                : "text-emerald-300"
+                ? "var(--color-fair)"
+                : "var(--color-optimal)"
           }
         />
       </section>
 
       {/* Do / Avoid */}
       <section className="grid gap-4 md:grid-cols-2">
-        <GuidanceCard
-          title="Do today"
-          tone="good"
-          items={briefing.doToday}
-        />
-        <GuidanceCard
-          title="Avoid today"
-          tone="bad"
-          items={briefing.avoidToday}
-        />
+        <GuidanceCard title="Do today" tone="good" items={briefing.doToday} />
+        <GuidanceCard title="Avoid today" tone="bad" items={briefing.avoidToday} />
       </section>
 
       <DecisionCheck briefing={briefing} />
 
       {/* Trends */}
-      <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-        <h3 className="text-sm font-semibold text-slate-200">Last {history.length} days</h3>
-        <div className="mt-4 grid gap-5 sm:grid-cols-3">
-          <Trend label="Sleep score" color="#38bdf8" values={history.map((h) => h.sleepScore)} />
-          <Trend label="Readiness" color="#34d399" values={history.map((h) => h.readinessScore)} />
+      <section className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-6">
+        <h3 className="text-[10px] font-medium uppercase tracking-[0.18em] text-stone">
+          Last {history.length} days
+        </h3>
+        <div className="mt-5 grid gap-6 sm:grid-cols-3">
+          <Trend label="Sleep score" color="var(--color-good)" values={history.map((h) => h.sleepScore)} />
+          <Trend label="Readiness" color="var(--color-optimal)" values={history.map((h) => h.readinessScore)} />
           <Trend
             label="Sleep hours"
-            color="#a78bfa"
+            color="var(--color-skin)"
             values={history.map((h) =>
               h.totalSleepSeconds != null ? Math.round((h.totalSleepSeconds / 3600) * 10) : null
             )}
@@ -243,31 +277,52 @@ function Trend({
 }) {
   return (
     <div>
-      <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs text-slate-400">{label}</span>
-        {footnote && <span className="text-[10px] text-slate-500">{footnote}</span>}
+      <div className="mb-3 flex items-center justify-between">
+        <span className="text-xs text-stone">{label}</span>
+        {footnote && <span className="text-[10px] text-stone/70">{footnote}</span>}
       </div>
       <Sparkline values={values} color={color} />
     </div>
   );
 }
 
-function Stat({
+function ScoreStat({ label, score }: { label: string; score: number | null }) {
+  const band = scoreBand(score);
+  const color = scoreColor(score);
+  return (
+    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
+      <div className="flex items-center justify-between">
+        <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-stone">{label}</p>
+        {hasCrown(score) && <Crown size={13} color={color} />}
+      </div>
+      <p className="font-display mt-1 text-3xl leading-none tabular-nums" style={{ color }}>
+        {score ?? "—"}
+      </p>
+      <p className="mt-1.5 text-[11px]" style={{ color }}>
+        {score == null ? "no data" : BAND_META[band].label}
+      </p>
+    </div>
+  );
+}
+
+function TextStat({
   label,
   value,
   sub,
-  color,
+  color = "var(--color-skin)",
 }: {
   label: string;
   value: string;
   sub?: string;
-  color: string;
+  color?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-      <p className="text-xs uppercase tracking-wide text-slate-400">{label}</p>
-      <p className={`mt-1 text-2xl font-semibold tabular-nums ${color}`}>{value}</p>
-      {sub && <p className="mt-0.5 text-[11px] text-slate-500">{sub}</p>}
+    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
+      <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-stone">{label}</p>
+      <p className="mt-1 text-xl font-medium tabular-nums" style={{ color }}>
+        {value}
+      </p>
+      {sub && <p className="mt-0.5 text-[11px] text-stone">{sub}</p>}
     </div>
   );
 }
@@ -281,17 +336,21 @@ function GuidanceCard({
   tone: "good" | "bad";
   items: { category: string; text: string }[];
 }) {
-  const accent = tone === "good" ? "text-emerald-300" : "text-rose-300";
-  const dot = tone === "good" ? "bg-emerald-400" : "bg-rose-400";
+  const color = tone === "good" ? "var(--color-optimal)" : "var(--color-attention)";
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-      <h3 className={`text-sm font-semibold ${accent}`}>{title}</h3>
-      <ul className="mt-3 space-y-2.5">
+    <div className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-6">
+      <h3 className="text-[10px] font-medium uppercase tracking-[0.18em]" style={{ color }}>
+        {title}
+      </h3>
+      <ul className="mt-4 space-y-3">
         {items.map((item, i) => (
           <li key={i} className="flex items-start gap-3">
-            <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />
-            <span className="text-sm leading-relaxed text-slate-200">
-              <span className="mr-1.5 text-slate-400">
+            <span
+              className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
+              style={{ background: color }}
+            />
+            <span className="text-[14px] leading-relaxed text-skin/90">
+              <span className="mr-1.5 opacity-70">
                 {CATEGORY_META[item.category as keyof typeof CATEGORY_META]?.icon}
               </span>
               {item.text}
@@ -305,11 +364,11 @@ function GuidanceCard({
 
 function ErrorState({ message, onConnect }: { message: string; onConnect: () => void }) {
   return (
-    <div className="mt-8 rounded-2xl border border-rose-500/20 bg-rose-500/5 p-6 text-center">
-      <p className="text-sm text-rose-200">{message}</p>
+    <div className="mt-10 rounded-3xl border p-7 text-center" style={{ borderColor: "rgba(224,144,107,0.25)", background: "rgba(224,144,107,0.05)" }}>
+      <p className="text-sm" style={{ color: "var(--color-attention)" }}>{message}</p>
       <button
         onClick={onConnect}
-        className="mt-4 rounded-lg bg-sky-500 px-4 py-2 text-sm font-medium text-white hover:bg-sky-400"
+        className="mt-5 rounded-full bg-skin px-5 py-2 text-sm font-medium text-[#15161a] transition hover:bg-white"
       >
         Connect your Oura token
       </button>
@@ -319,20 +378,17 @@ function ErrorState({ message, onConnect }: { message: string; onConnect: () => 
 
 function SkeletonState() {
   return (
-    <div className="mt-6 space-y-5">
-      <div className="h-56 animate-pulse rounded-3xl border border-white/10 bg-white/[0.03]" />
+    <div className="mt-8 space-y-4">
+      <div className="h-64 animate-pulse rounded-[28px] border border-white/[0.06] bg-white/[0.02]" />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="h-24 animate-pulse rounded-2xl border border-white/10 bg-white/[0.03]" />
+          <div key={i} className="h-24 animate-pulse rounded-2xl border border-white/[0.06] bg-white/[0.02]" />
         ))}
       </div>
     </div>
   );
 }
 
-function fmt(n: number | null): string {
-  return n == null ? "—" : String(n);
-}
 function cap(s: string | null): string {
   if (!s) return "—";
   return s.charAt(0).toUpperCase() + s.slice(1);

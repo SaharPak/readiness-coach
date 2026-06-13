@@ -1,34 +1,61 @@
 // Display metadata shared across UI components (no JSX here).
+// Mirrors Oura's semantic score system and brand palette.
 
 import type { ActivityCategory, DayMode } from "./types";
 
+// ---- Oura semantic score bands -------------------------------------------
+// 85-100 Optimal · 70-84 Good · 60-69 Fair · 0-59 Pay Attention
+
+export type ScoreBand = "optimal" | "good" | "fair" | "attention";
+
+export const BAND_META: Record<ScoreBand, { label: string; color: string }> = {
+  optimal: { label: "Optimal", color: "var(--color-optimal)" },
+  good: { label: "Good", color: "var(--color-good)" },
+  fair: { label: "Fair", color: "var(--color-fair)" },
+  attention: { label: "Pay attention", color: "var(--color-attention)" },
+};
+
+export function scoreBand(score: number | null): ScoreBand {
+  if (score == null) return "attention";
+  if (score >= 85) return "optimal";
+  if (score >= 70) return "good";
+  if (score >= 60) return "fair";
+  return "attention";
+}
+
+export function scoreColor(score: number | null): string {
+  if (score == null) return "var(--color-stone)";
+  return BAND_META[scoreBand(score)].color;
+}
+
+// Crown shows at 85+, exactly like the Oura app.
+export function hasCrown(score: number | null): boolean {
+  return score != null && score >= 85;
+}
+
+// ---- Day mode (our product layer on top of Oura signals) -----------------
+
 export const MODE_META: Record<
   DayMode,
-  { label: string; emoji: string; accent: string; ring: string; chip: string; glow: string }
+  { label: string; color: string; chipBg: string; glow: string }
 > = {
   recovery: {
-    label: "Recovery Day",
-    emoji: "🌙",
-    accent: "text-amber-300",
-    ring: "#f59e0b",
-    chip: "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30",
-    glow: "from-amber-500/20",
+    label: "Recovery",
+    color: "var(--color-attention)",
+    chipBg: "rgba(224, 144, 107, 0.14)",
+    glow: "rgba(224, 144, 107, 0.16)",
   },
   steady: {
-    label: "Steady Day",
-    emoji: "⚖️",
-    accent: "text-sky-300",
-    ring: "#38bdf8",
-    chip: "bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30",
-    glow: "from-sky-500/20",
+    label: "Steady",
+    color: "var(--color-good)",
+    chipBg: "rgba(143, 188, 234, 0.14)",
+    glow: "rgba(143, 188, 234, 0.16)",
   },
   push: {
-    label: "Push Day",
-    emoji: "🚀",
-    accent: "text-emerald-300",
-    ring: "#34d399",
-    chip: "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30",
-    glow: "from-emerald-500/20",
+    label: "Push",
+    color: "var(--color-optimal)",
+    chipBg: "rgba(111, 211, 182, 0.14)",
+    glow: "rgba(111, 211, 182, 0.16)",
   },
 };
 
@@ -40,10 +67,3 @@ export const CATEGORY_META: Record<ActivityCategory, { label: string; icon: stri
   social: { label: "Social", icon: "💬" },
   admin: { label: "Routine", icon: "🗂️" },
 };
-
-export function scoreColor(score: number | null): string {
-  if (score == null) return "text-slate-500";
-  if (score >= 75) return "text-emerald-300";
-  if (score >= 55) return "text-sky-300";
-  return "text-amber-300";
-}
