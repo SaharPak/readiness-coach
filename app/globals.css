@@ -62,3 +62,11 @@ body {
   font-family: var(--font-serif);
   letter-spacing: -0.01em;
 }
+
+@keyframes battery-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+.battery-pulse {
+  animation: battery-pulse 1.8s ease-in-out infinite;
+}

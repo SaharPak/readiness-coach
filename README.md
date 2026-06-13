@@ -10,6 +10,11 @@ because of them*.
 
 ## What it does
 
+- **Body Battery** — treats your body like a phone battery. You "charge"
+  overnight (recovery sets your morning level), then "discharge" through the
+  waking day; stress drains you faster. Glance any time to see your current %,
+  an iPhone-style gauge, when you'll hit **low power**, and a live energy curve
+  with a "now" marker so you know when to stop.
 - **Daily mode** — every morning it classifies the day as `Recovery`, `Steady`,
   or `Push` from a weighted blend of your signals.
 - **Do / Avoid lists** — concrete, category-tagged guidance (deep focus,

@@ -1,13 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { BriefingResponse } from "@/lib/types";
+import type { BriefingResponse, DailyBriefing } from "@/lib/types";
 import { MODE_META, CATEGORY_META, scoreColor, scoreBand, BAND_META, hasCrown } from "@/lib/ui";
-import CapacityRing from "@/components/CapacityRing";
+import { computeBattery, energyCurve, BATTERY_META } from "@/lib/battery";
 import Sparkline from "@/components/Sparkline";
 import ConnectDialog from "@/components/ConnectDialog";
 import DecisionCheck from "@/components/DecisionCheck";
 import Crown from "@/components/Crown";
+import BatteryGauge from "@/components/BatteryGauge";
+import EnergyCurve from "@/components/EnergyCurve";
 
 const TOKEN_KEY = "oura_token";
 
@@ -147,72 +149,163 @@ function Header({
   );
 }
 
-function Dashboard({ data }: { data: BriefingResponse }) {
-  const { briefing, history } = data;
-  const mode = MODE_META[briefing.mode];
-  const debt = briefing.sleepDebt;
-
-  const today = new Date().toLocaleDateString(undefined, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
+function BatteryHero({
+  briefing,
+  mode,
+  now,
+}: {
+  briefing: DailyBriefing;
+  mode: (typeof MODE_META)[keyof typeof MODE_META];
+  now: Date;
+}) {
+  const battery = computeBattery(briefing, { now });
+  const meta = BATTERY_META[battery.status];
 
   // Split "Recovery Day — protect your energy" into lead + italic emotional turn.
   const [lead, ...rest] = briefing.headline.split(" — ");
   const turn = rest.join(" — ");
 
   return (
-    <div className="mt-8 space-y-4">
-      <p className="text-sm text-stone">{today}</p>
-
-      {/* Hero */}
-      <section
-        className="relative overflow-hidden rounded-[28px] border border-white/[0.08] p-7 sm:p-9"
-        style={{
-          background: `radial-gradient(120% 120% at 90% 0%, ${mode.glow}, transparent 55%), rgba(255,255,255,0.02)`,
-        }}
-      >
-        <div className="flex flex-col items-start gap-7 sm:flex-row sm:items-center sm:justify-between">
-          <div className="max-w-xl">
-            <span
-              className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium uppercase tracking-[0.14em]"
-              style={{ background: mode.chipBg, color: mode.color }}
-            >
-              {mode.label} Day
-            </span>
-
-            <h1 className="font-display mt-4 text-[34px] leading-[1.1] text-skin sm:text-[42px]">
-              {lead}
-              {turn && (
-                <>
-                  {" — "}
-                  <span className="italic" style={{ color: mode.color }}>
-                    {turn}
-                  </span>
-                </>
-              )}
-            </h1>
-
-            <p className="mt-4 text-[15px] leading-relaxed text-stone">{briefing.summary}</p>
-
-            <div className="mt-6 rounded-2xl border border-white/[0.08] bg-black/20 p-4">
-              <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-stone">
-                Your one thing today
+    <section
+      className="relative overflow-hidden rounded-[28px] border border-white/[0.08] p-7 sm:p-9"
+      style={{
+        background: `radial-gradient(130% 130% at 92% -10%, ${mode.glow}, transparent 55%), rgba(255,255,255,0.02)`,
+      }}
+    >
+      <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+        {/* Battery cluster */}
+        <div className="shrink-0">
+          <div className="flex items-end gap-5">
+            <BatteryGauge
+              level={battery.level}
+              color={meta.color}
+              isCharging={battery.isCharging}
+              critical={battery.status === "critical"}
+              width={172}
+            />
+            <div className="pb-1">
+              <div className="flex items-baseline">
+                <span className="font-display text-6xl leading-none tabular-nums" style={{ color: meta.color }}>
+                  {battery.level}
+                </span>
+                <span className="font-display text-2xl" style={{ color: meta.color }}>
+                  %
+                </span>
+              </div>
+              <p className="mt-1 text-[10px] font-medium uppercase tracking-[0.18em] text-stone">
+                Body battery
               </p>
-              <p className="mt-1.5 text-[15px] leading-relaxed text-skin">{briefing.oneThing}</p>
             </div>
           </div>
 
-          <div className="shrink-0">
-            <CapacityRing
-              score={briefing.capacityScore}
-              color={mode.color}
-              crown={hasCrown(briefing.capacityScore)}
-            />
+          <div className="mt-4 flex items-center gap-2">
+            <span
+              className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium"
+              style={{ background: mode.chipBg, color: meta.color }}
+            >
+              <span className="h-1.5 w-1.5 rounded-full" style={{ background: meta.color }} />
+              {meta.label}
+            </span>
+            <span className="text-xs text-stone">
+              {battery.isCharging ? "charging overnight" : `charged to ${battery.startCharge}% overnight`}
+            </span>
+          </div>
+
+          <p className="mt-3 max-w-sm text-[14px] leading-relaxed" style={{ color: meta.color }}>
+            {meta.cue}
+          </p>
+
+          {!battery.isCharging && (battery.hoursLeftLabel || battery.projectedLowClock) && (
+            <p className="mt-2 text-xs text-stone">
+              {battery.hoursLeftLabel}
+              {battery.projectedLowClock && (
+                <>
+                  {battery.hoursLeftLabel ? " · " : ""}low power around{" "}
+                  <span className="text-skin/80">{battery.projectedLowClock}</span>
+                </>
+              )}
+              {battery.drainPerHour > 0 && <> · draining ~{battery.drainPerHour}%/hr</>}
+            </p>
+          )}
+        </div>
+
+        {/* Narrative */}
+        <div className="max-w-md lg:text-right">
+          <h1 className="font-display text-[30px] leading-[1.12] text-skin sm:text-[38px]">
+            {lead}
+            {turn && (
+              <>
+                {" — "}
+                <span className="italic" style={{ color: mode.color }}>
+                  {turn}
+                </span>
+              </>
+            )}
+          </h1>
+          <div className="mt-5 rounded-2xl border border-white/[0.08] bg-black/20 p-4 lg:text-left">
+            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-stone">
+              Your one thing today
+            </p>
+            <p className="mt-1.5 text-[14px] leading-relaxed text-skin">{briefing.oneThing}</p>
           </div>
         </div>
-      </section>
+      </div>
+    </section>
+  );
+}
+
+function EnergyDay({ briefing, now }: { briefing: DailyBriefing; now: Date }) {
+  const curve = energyCurve(briefing, { now });
+  const battery = computeBattery(briefing, { now });
+  const meta = BATTERY_META[battery.status];
+
+  return (
+    <section className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-6">
+      <div className="flex items-center justify-between">
+        <h3 className="text-[10px] font-medium uppercase tracking-[0.18em] text-stone">
+          Energy through the day
+        </h3>
+        <span className="text-xs text-stone">
+          now <span style={{ color: meta.color }}>{battery.level}%</span>
+        </span>
+      </div>
+      <div className="mt-3">
+        <EnergyCurve
+          points={curve.points}
+          nowHour={curve.nowHour}
+          wakeHour={curve.wakeHour}
+          bedHour={curve.bedHour}
+          color={meta.color}
+        />
+      </div>
+    </section>
+  );
+}
+
+function Dashboard({ data }: { data: BriefingResponse }) {
+  const { briefing, history } = data;
+  const mode = MODE_META[briefing.mode];
+  const debt = briefing.sleepDebt;
+
+  // Tick every minute so the battery reflects "right now" whenever you glance.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const dateLabel = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+  const timeLabel = now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+
+  return (
+    <div className="mt-8 space-y-4">
+      <p className="text-sm text-stone">
+        {dateLabel} · <span className="text-skin/80">{timeLabel}</span>
+      </p>
+
+      <BatteryHero briefing={briefing} mode={mode} now={now} />
+
+      <EnergyDay briefing={briefing} now={now} />
 
       {/* Signals */}
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-5">
